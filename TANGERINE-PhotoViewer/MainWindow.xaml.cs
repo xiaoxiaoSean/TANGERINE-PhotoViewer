@@ -145,6 +145,7 @@ public partial class MainWindow : Window
         CancelNotesSave();
         operation?.Cancel();
         CancelDirectoryScan();
+        ClearColorPickerState();
         base.OnClosed(e);
     }
 
@@ -200,6 +201,8 @@ public partial class MainWindow : Window
             item.Visibility = loaded ? Visibility.Visible : Visibility.Collapsed;
         GifItem.Visibility = loaded && isGif ? Visibility.Visible : Visibility.Collapsed;
         RefreshNotesMenu(loaded);
+        RefreshMeasurementMenu();
+        RefreshColorPickerMenu();
         if (!editingNotes)
             StopItem.Visibility = operation is not null || directoryScan is not null || gifWindow?.IsWorking == true
                 || savingNotes
@@ -537,6 +540,7 @@ public partial class MainWindow : Window
         var oldHeight = rotation is 90 or 270 ? imageWidth : imageHeight;
         Photo.Source = large ? null : source;
         rotation = (rotation + degrees + 360) % 360;
+        RotateMeasurementPoints(degrees, oldWidth, oldHeight);
         RotateCrop(degrees, oldWidth, oldHeight);
         RotateNotes(degrees);
         if (preserveNoteVersions)
@@ -578,6 +582,8 @@ public partial class MainWindow : Window
         }
         UpdateNotesGeometry();
         UpdateCropOverlay();
+        UpdateMeasurementMarkers();
+        UpdateColorPickerMarker();
     }
 
     private void Viewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -589,8 +595,26 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private bool TryGetImagePointer(MouseButtonEventArgs e, out Point imagePoint)
+    {
+        imagePoint = default;
+        // Both inspection tools use Surface coordinates; scrollbars and space-drag are not selections.
+        if (e.ChangedButton != MouseButton.Left || Keyboard.IsKeyDown(Key.Space) || !Surface.IsMouseOver)
+            return false;
+        var point = e.GetPosition(Surface);
+        if (point.X < 0 || point.Y < 0 || point.X >= OrientedWidth * scale || point.Y >= OrientedHeight * scale)
+            return false;
+        imagePoint = new Point(point.X / scale, point.Y / scale);
+        return true;
+    }
+
     private void Viewer_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
+        if (TrySelectColorPickerPoint(e) || TrySelectMeasurementPoint(e))
+        {
+            e.Handled = true;
+            return;
+        }
         // Let the text editor receive pointer focus and selection drags. The
         // surrounding viewer must not turn an editor click into image panning.
         if (IsTextEditorEvent(e) && !IsTextFrameHandleEvent(e) &&
@@ -602,6 +626,13 @@ public partial class MainWindow : Window
     }
     private void Viewer_PreviewMouseMove(object sender, MouseEventArgs e)
     {
+        if (draggingColorPicker)
+        {
+            if (e.LeftButton == MouseButtonState.Pressed) MoveColorPicker(e.GetPosition(Surface));
+            else EndColorPickerDrag();
+            e.Handled = true;
+            return;
+        }
         if (HandleNotesMouseMove(e)) return;
         if (dragPoint is not { } old || (e.LeftButton != MouseButtonState.Pressed && e.MiddleButton != MouseButtonState.Pressed)) return;
         var current = e.GetPosition(Viewer);
@@ -612,6 +643,13 @@ public partial class MainWindow : Window
     }
     private void Viewer_PreviewMouseUp(object sender, MouseButtonEventArgs e)
     {
+        if (draggingColorPicker && e.ChangedButton == MouseButton.Left)
+        {
+            MoveColorPicker(e.GetPosition(Surface));
+            EndColorPickerDrag();
+            e.Handled = true;
+            return;
+        }
         HandleNotesMouseUp(e);
         if (dragPoint is null) return;
         dragPoint = null;
@@ -621,6 +659,11 @@ public partial class MainWindow : Window
     private void Viewer_MouseLeave(object sender, MouseEventArgs e) => ClearTextFrameHover();
     private void Viewer_LostMouseCapture(object sender, MouseEventArgs e)
     {
+        if (draggingColorPicker)
+        {
+            draggingColorPicker = false;
+            return;
+        }
         FinishCropDrag(false);
         CancelActiveEraserPreview();
         FinishInterruptedBrushStroke();
@@ -957,6 +1000,13 @@ public partial class MainWindow : Window
         // The editable text overlay owns navigation and selection keys while it has focus.
         // Treating those keys as photo navigation would discard the user's editing context.
         if (IsTextEditorFocused()) return;
+        if (e.Key == Key.Escape && (measuring || colorPickerActive))
+        {
+            ResetMeasurement();
+            ResetColorPicker();
+            e.Handled = true;
+            return;
+        }
         UpdateZoomLabel();
         if (Keyboard.Modifiers == ModifierKeys.None &&
             e.Key is Key.Left or Key.Up or Key.Right or Key.Down)
@@ -982,6 +1032,8 @@ public partial class MainWindow : Window
     }
     private void Window_Deactivated(object? sender, EventArgs e)
     {
+        EndColorPickerDrag();
+        StopColorPickerArrowHold();
         ZoomLabel.Visibility = Visibility.Collapsed;
         CancelActiveEraserPreview();
     }

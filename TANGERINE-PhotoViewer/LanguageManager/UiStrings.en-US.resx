@@ -642,4 +642,13 @@
   <data name="TimelineRotateLeftEdit"><value>Rotated the image left</value></data>
   <data name="TimelineRotateRightEdit"><value>Rotated the image right</value></data>
   <data name="CropBoundaryTip"><value>Crop corners must stay inside the image.</value></data>
+  <data name="Measure"><value>Measure</value></data>
+  <data name="MeasureFirstPoint"><value>Select the first point</value></data>
+  <data name="MeasureSecondPoint"><value>Select the second point</value></data>
+  <data name="MeasureDistance"><value>{0:0.##} px</value></data>
+  <data name="ColorPicker"><value>Color picker</value></data>
+  <data name="ColorPickerSelectPoint"><value>Select a point</value></data>
+  <data name="ColorPickerReading"><value>Reading color…</value></data>
+  <data name="ColorPickerReadFailed"><value>Could not read the image pixel.</value></data>
+  <data name="ColorPickerPrecision"><value>Color picker fine adjustment | Position {0}px,{1}px | Color {2}</value></data>
 </root>

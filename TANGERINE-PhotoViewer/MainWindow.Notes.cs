@@ -186,6 +186,8 @@ public partial class MainWindow
 
     private void ResetNotesForNewImage()
     {
+        ResetMeasurement();
+        ResetColorPicker();
         noteMenuDelay.Stop();
         noteMenuDelay.Tick -= NotesMenuDelay_Tick;
         ResetTextNotes();

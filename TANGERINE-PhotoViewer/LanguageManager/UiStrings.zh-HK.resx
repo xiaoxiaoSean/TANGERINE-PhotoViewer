@@ -642,4 +642,13 @@
   <data name="TimelineRotateLeftEdit"><value>向左旋轉了圖片</value></data>
   <data name="TimelineRotateRightEdit"><value>向右旋轉了圖片</value></data>
   <data name="CropBoundaryTip"><value>裁剪選區的四個角不能移出圖片。</value></data>
+  <data name="Measure"><value>測量</value></data>
+  <data name="MeasureFirstPoint"><value>選擇第一個點</value></data>
+  <data name="MeasureSecondPoint"><value>選擇第二個點</value></data>
+  <data name="MeasureDistance"><value>{0:0.##} px</value></data>
+  <data name="ColorPicker"><value>取色器</value></data>
+  <data name="ColorPickerSelectPoint"><value>選擇一個點</value></data>
+  <data name="ColorPickerReading"><value>正在取色…</value></data>
+  <data name="ColorPickerReadFailed"><value>無法讀取該像素的顏色。</value></data>
+  <data name="ColorPickerPrecision"><value>取色器精確調節中|位置{0}px,{1}px|顏色{2}</value></data>
 </root>
